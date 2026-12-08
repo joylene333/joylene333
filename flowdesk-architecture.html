@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowDesk architecture</title>
+<meta name="claude:search" content="An architecture diagram of FlowDesk, a desktop computer-use agent driven from a LangGraph chat server. A large boxes-and-arrows drawing shows the browser, the server, the user's computer and the model providers, followed by the path of one task, a per-platform table and where credentials go. Also called a system diagram or component map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical diagram for the people who build and run FlowDesk
+   IDEA a transit map: three zones as colour fields, one red line crossing the firewall
+   PICTURE the full component diagram, drawn large at the top
+   COLOUR white, ink, amber browser, blue server, green PC, red for the outbound link; night #0e1116
+   TYPE Figtree 800 for titles, Figtree for text
+   LAYOUT title and one-line summary, then the diagram full width; below, steps, table, secrets, limits */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e9edf2);--mut:light-dark(#4f5863,#9aa4af);--rule:light-dark(#d9dde2,#2a3038);--card:light-dark(#ffffff,#151a20);--red:light-dark(#e6261f,#ff5a52);--blue:light-dark(#0a5cff,#5b93ff);--amber:#ffb400;--green:light-dark(#00a05a,#2bd18a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:800;font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 16px;text-wrap:balance}
+.lead{font-size:18px;max-width:62ch;margin:0;color:var(--ink)}
+.top{padding-bottom:20px}
+.scroll{overflow-x:auto}
+figure{margin:0}
+.dia{display:block;width:100%;min-width:900px;height:auto}
+.dia text{fill:var(--ink);font-family:Figtree,system-ui,sans-serif;paint-order:stroke;stroke:var(--zone,var(--bg));stroke-width:4px;stroke-linejoin:round}
+.dia .t{font-size:14px;font-weight:800}
+.dia .s{font-size:12px;fill:var(--mut)}
+.dia .zt{font-size:16px;font-weight:800}
+.dia .lab{font-size:12px;font-weight:600;stroke:var(--bg)}
+.dia .lr{fill:var(--red);font-weight:800;font-size:13px}
+.zb{fill:color-mix(in srgb,var(--amber) 16%,var(--bg))}
+.zs{fill:color-mix(in srgb,var(--blue) 10%,var(--bg))}
+.zp{fill:color-mix(in srgb,var(--green) 11%,var(--bg))}
+.gb{--zone:color-mix(in srgb,var(--amber) 16%,var(--bg))}
+.gs{--zone:color-mix(in srgb,var(--blue) 10%,var(--bg))}
+.gp{--zone:color-mix(in srgb,var(--green) 11%,var(--bg))}
+.b{fill:var(--card);stroke:color-mix(in srgb,var(--ink) 30%,transparent);stroke-width:1.2}
+.box text{--zone:var(--card)}
+.m{fill:var(--card);stroke:var(--mut);stroke-dasharray:5 4;stroke-width:1.2}
+.chip{fill:color-mix(in srgb,var(--blue) 16%,var(--card));stroke:var(--blue);stroke-width:1}
+.pill{fill:color-mix(in srgb,var(--green) 18%,var(--card));stroke:var(--green);stroke-width:1.2}
+.ln{stroke:var(--ink);stroke-width:1.6;fill:none}
+.link{stroke:var(--red);stroke-width:5;fill:none}
+.fw{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:2 6;stroke-linecap:round}
+.mk{fill:var(--ink)}
+.mkr{fill:var(--red)}
+figcaption{color:var(--mut);font-size:15px;max-width:80ch;margin-top:12px}
+.hint{display:none;font-size:13px;color:var(--mut);margin:0 0 8px}
+@media(max-width:940px){.hint{display:block}}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+ol.route{list-style:none;margin:0;padding:0;counter-reset:st}
+ol.route li{position:relative;padding:0 0 18px 40px;counter-increment:st}
+ol.route li::before{content:"";position:absolute;left:11px;top:6px;bottom:-6px;width:4px;background:var(--blue)}
+ol.route li:last-child::before{display:none}
+ol.route li::after{content:"";position:absolute;left:3px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:4px solid var(--blue)}
+ol.route li.pc::after{border-color:var(--green)}
+ol.route li.pc::before{background:var(--green)}
+ol.route li.wire::before{background:var(--red)}
+ol.route b{font-weight:800}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+ul.sec{margin:0;padding-left:20px}
+ul.sec li{margin-bottom:10px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.fig{border-top:4px solid var(--blue);padding-top:8px}
+.fig strong{display:block;font-size:clamp(28px,3.4vw,38px);font-weight:800;line-height:1.05;white-space:nowrap}
+.fig span{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:800;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:600}
+.alt{background:color-mix(in srgb,var(--blue) 6%,var(--bg))}
+.foot{color:var(--mut);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:800;text-align:left}.stack td:first-child{font-size:15px}.stack td:first-child::before{content:none}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+<h1>FlowDesk architecture</h1>
+<p class="lead">A chat agent on a LangGraph server hands desktop work to FlowDesk on the user's own Windows, Mac or Linux computer. The computer opens the connection itself, and FlowDesk drives any installed app with its own vision model.</p>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<p class="hint">Scroll sideways to see the whole diagram.</p>
+<figure>
+<div class="scroll">
+<svg class="dia" viewBox="0 0 1200 712" role="img" aria-label="FlowDesk architecture: a browser talks to the LangGraph server, whose run_on_desktop tool sends tasks through a broker and a WebSocket that the user's computer opened from inside its firewall. On the computer, ComputerUseAgent loops through plan, act, observe and check, calling tools that run through the Windows, macOS or Linux layer into any installed app. The server agent and FlowDesk each call their own model.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path class="mkr" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+
+<!-- model providers -->
+<text class="t" x="32" y="38">Model providers</text>
+<text class="s" x="32" y="56">called over HTTPS</text>
+<rect class="m" x="240" y="16" width="416" height="48" rx="10"/>
+<text class="t" x="256" y="36">The agent's model</text>
+<text class="s" x="256" y="54">any LangChain chat model, set in the server</text>
+<rect class="m" x="760" y="16" width="404" height="48" rx="10"/>
+<text class="t" x="776" y="36">FlowDesk's model</text>
+<text class="s" x="776" y="54">sees screenshots, calls tools; four kinds of provider</text>
+
+<!-- zones -->
+<rect class="zb" x="16" y="88" width="180" height="608" rx="16"/>
+<rect class="zs" x="220" y="88" width="456" height="608" rx="16"/>
+<rect class="zp" x="740" y="88" width="444" height="608" rx="16"/>
+<g class="gb"><text class="zt" x="32" y="116">Browser</text><text class="s" x="32" y="134">people</text></g>
+<g class="gs"><text class="zt" x="240" y="116">LangGraph server</text><text class="s" x="240" y="134">Python</text></g>
+<g class="gp"><text class="zt" x="760" y="116">The user's computer</text><text class="s" x="760" y="134">FlowDesk, .NET</text></g>
+
+<!-- firewall -->
+<line class="fw" x1="708" y1="80" x2="708" y2="704"/>
+<text class="lab" x="700" y="460" text-anchor="middle" transform="rotate(-90 700 460)">NAT and firewall: nothing listens on the PC</text>
+
+<!-- browser boxes -->
+<g class="box">
+<rect class="b" x="32" y="152" width="148" height="64" rx="10"/><text class="t" x="46" y="176">Agent Chat UI</text><text class="s" x="46" y="196">chat and live card</text>
+<rect class="b" x="32" y="392" width="148" height="64" rx="10"/><text class="t" x="46" y="416">Admin page</text><text class="s" x="46" y="436">/flowdesk/</text>
+
+<!-- server boxes -->
+<rect class="b" x="240" y="152" width="192" height="64" rx="10"/><text class="t" x="254" y="176">Your agent</text><text class="s" x="254" y="196">for example a deep agent</text>
+<rect class="b" x="472" y="152" width="184" height="64" rx="10"/><text class="t" x="486" y="176">/flowdesk/ws</text><text class="s" x="486" y="196">checks the PC's token</text>
+<rect class="b" x="240" y="248" width="192" height="112" rx="10"/><text class="t" x="254" y="272">FlowDeskMiddleware</text>
+<rect class="chip" x="254" y="284" width="164" height="28" rx="14"/><text class="s" x="336" y="303" text-anchor="middle" style="fill:var(--ink);--zone:transparent;stroke-width:0">run_on_desktop</text>
+<rect class="chip" x="254" y="320" width="164" height="28" rx="14"/><text class="s" x="336" y="339" text-anchor="middle" style="fill:var(--ink);--zone:transparent;stroke-width:0">list_desktop_computers</text>
+<rect class="b" x="472" y="248" width="184" height="112" rx="10"/><text class="t" x="486" y="272">Broker</text><text class="s" x="486" y="292">routes tasks, progress,</text><text class="s" x="486" y="310">questions and results</text><text class="s" x="486" y="336">in memory, or Redis</text>
+<rect class="b" x="240" y="392" width="192" height="64" rx="10"/><text class="t" x="254" y="416">Settings</text><text class="s" x="254" y="436">FlowDesk's model, app names</text>
+<rect class="b" x="472" y="392" width="184" height="64" rx="10"/><text class="t" x="486" y="416">Paired computers</text><text class="s" x="486" y="436">token hashes only</text>
+<rect class="b" x="240" y="488" width="192" height="64" rx="10"/><text class="t" x="254" y="512">Live card</text><text class="s" x="254" y="532">flowdesk_desktop_run</text>
+<rect class="b" x="472" y="488" width="184" height="64" rx="10"/><text class="t" x="486" y="512">Screenshot links</text><text class="s" x="486" y="532">signed, expiring</text>
+<rect class="b" x="240" y="584" width="192" height="64" rx="10"/><text class="t" x="254" y="608">Questions</text><text class="s" x="254" y="628">ask_user as an interrupt</text>
+<rect class="b" x="472" y="584" width="184" height="64" rx="10"/><text class="t" x="486" y="608">Watchdog</text><text class="s" x="486" y="628">cancels orphaned tasks</text>
+
+<!-- computer boxes -->
+<rect class="b" x="760" y="152" width="192" height="64" rx="10"/><text class="t" x="774" y="176">SocketAgentHost</text><text class="s" x="774" y="196">dials out, reconnects</text>
+<rect class="b" x="972" y="152" width="192" height="64" rx="10"/><text class="t" x="986" y="176">Tray app</text><text class="s" x="986" y="196">status, Stop, pairing key</text>
+<rect class="b" x="760" y="248" width="404" height="144" rx="10"/><text class="t" x="774" y="272">ComputerUseAgent</text><text class="s" x="1150" y="272" text-anchor="end">AgentRuntime picks the layers</text>
+<text class="s" x="774" y="380">sees: screenshot, controls, keyboard focus, plan</text>
+<rect class="b" x="760" y="416" width="404" height="72" rx="10"/><text class="t" x="774" y="440">ComputerTools</text><text class="s" x="774" y="460">click, type, keys, scroll, drag, zoom, type_rows</text><text class="s" x="774" y="478">open or switch app, update_plan, note_saved, ask_user</text>
+<rect class="b" x="760" y="512" width="124" height="80" rx="10"/><text class="t" x="772" y="536">Windows</text><text class="s" x="772" y="556">UI Automation</text><text class="s" x="772" y="574">SendInput</text>
+<rect class="b" x="900" y="512" width="124" height="80" rx="10"/><text class="t" x="912" y="536">macOS</text><text class="s" x="912" y="556">Accessibility API</text><text class="s" x="912" y="574">CG events</text>
+<rect class="b" x="1040" y="512" width="124" height="80" rx="10"/><text class="t" x="1052" y="536">Linux (X11)</text><text class="s" x="1052" y="556">AT-SPI</text><text class="s" x="1052" y="574">XTest</text>
+<rect class="b" x="760" y="616" width="404" height="56" rx="10"/><text class="t" x="774" y="640">Any installed app</text><text class="s" x="774" y="660">Excel, an ERP, a browser: whatever is on screen</text>
+</g>
+
+<!-- agent loop -->
+<g>
+<rect class="pill" x="780" y="296" width="76" height="32" rx="16"/><rect class="pill" x="880" y="296" width="76" height="32" rx="16"/><rect class="pill" x="980" y="296" width="76" height="32" rx="16"/><rect class="pill" x="1080" y="296" width="76" height="32" rx="16"/>
+<text class="t" x="818" y="317" text-anchor="middle" style="stroke-width:0">plan</text><text class="t" x="918" y="317" text-anchor="middle" style="stroke-width:0">act</text><text class="t" x="1018" y="317" text-anchor="middle" style="stroke-width:0">observe</text><text class="t" x="1118" y="317" text-anchor="middle" style="stroke-width:0">check</text>
+<line class="ln" x1="856" y1="312" x2="878" y2="312" marker-end="url(#a)"/><line class="ln" x1="956" y1="312" x2="978" y2="312" marker-end="url(#a)"/><line class="ln" x1="1056" y1="312" x2="1078" y2="312" marker-end="url(#a)"/>
+<polyline class="ln" points="1118,328 1118,348 818,348 818,330" marker-end="url(#a)"/>
+<text class="s" x="968" y="352" text-anchor="middle" style="--zone:var(--card)">not done yet: back to work</text>
+</g>
+
+<!-- arrows -->
+<line class="ln" x1="182" y1="184" x2="238" y2="184" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="lab" x="210" y="176" text-anchor="middle">HTTP, SSE</text>
+<line class="ln" x1="182" y1="424" x2="238" y2="424" marker-end="url(#a)"/>
+<text class="lab" x="210" y="414" text-anchor="middle">admin token</text>
+<line class="ln" x1="336" y1="218" x2="336" y2="246" marker-end="url(#a)"/>
+<text class="lab gs" x="344" y="237">calls the tool</text>
+<line class="ln" x1="336" y1="390" x2="336" y2="362" marker-end="url(#a)"/>
+<text class="lab gs" x="344" y="381">model and key</text>
+<line class="ln" x1="434" y1="304" x2="470" y2="304" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="lab gs" x="452" y="294" text-anchor="middle">task</text>
+<line class="ln" x1="564" y1="246" x2="564" y2="218" marker-start="url(#a)" marker-end="url(#a)"/>
+<line class="ln" x1="410" y1="150" x2="410" y2="66" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="lab" x="418" y="82">its own key</text>
+
+<line class="link" x1="660" y1="184" x2="756" y2="184" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text class="lr" x="708" y="172" text-anchor="middle" style="stroke:var(--bg)">wss://</text>
+<text class="lab" x="708" y="206" text-anchor="middle">opened by the PC</text>
+
+<line class="ln" x1="856" y1="218" x2="856" y2="246" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="lab gp" x="864" y="237">tasks</text>
+<line class="ln" x1="962" y1="246" x2="962" y2="66" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="lab" x="970" y="82">screenshot and key, per step</text>
+<line class="ln" x1="962" y1="394" x2="962" y2="414" marker-end="url(#a)"/>
+<text class="lab gp" x="970" y="409">one tool call</text>
+<path class="ln" d="M822 490V510M962 490V510M1102 490V510M822 594V614M962 594V614M1102 594V614"/>
+</svg>
+</div>
+<figcaption>Tasks go down the red WebSocket and progress, screenshots and questions come back up it. The PC opened that connection, so no port is opened on it. Only the parts in the green zone differ between Windows, macOS and Linux: everything above the three platform boxes is the same code on every system.</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+<div>
+<h2>One task follows one route</h2>
+<ol class="route">
+<li>Someone asks in Agent Chat UI, for example <i>"Enter these 12 customers in the ERP."</i></li>
+<li>The agent gathers the data, then calls <code>run_on_desktop</code> with instructions, data and the app's name. <code>list_desktop_computers</code> tells it which paired PCs are online.</li>
+<li class="wire">The server adds FlowDesk's model and key from Settings and sends <code>task.start</code> through the broker to that person's PC, over the WebSocket the PC opened.</li>
+<li class="pc">FlowDesk maps the app name to an installed app, opens it and brings it to the front.</li>
+<li class="pc">Each step it observes (screenshot, control list, keyboard focus, plan), asks its model for <b>one</b> tool call and performs it. A <code>task.progress</code> with a small screenshot goes back, and the chat card updates live.</li>
+<li class="wire">When the model needs a person, <code>ask_user</code> becomes a LangGraph interrupt: Accept, Respond or Ignore. Waiting does not count against the time limit.</li>
+<li class="pc">On <code>task_complete</code> a separate model call with no tools checks the screen. If it is not convinced, the agent goes back to work.</li>
+<li><code>task.result</code> comes back and the agent answers in the chat. If the chat moved on, the watchdog cancels the task.</li>
+</ol>
+</div>
+<div>
+<h2>Default limits for each task</h2>
+<div class="figs">
+<div class="fig"><strong>60 steps</strong><span>a task can ask for 1 to 500</span></div>
+<div class="fig"><strong>15 min</strong><span>a task can set its own; the clock stops while waiting</span></div>
+<div class="fig"><strong>30 min</strong><span>to answer a question before the task fails</span></div>
+<div class="fig"><strong>2</strong><span>rejected completion checks before it gives up</span></div>
+</div>
+<h2 style="margin-top:36px">Where secrets go</h2>
+<ul class="sec">
+<li><b>Pairing.</b> The admin page shows a pairing key once. The server keeps only a SHA-256 hash of the token; the PC keeps the token in DPAPI, the Keychain or libsecret.</li>
+<li><b>FlowDesk's model key.</b> It comes from the admin page or the environment and is held in memory on the server. It travels with each task over the WebSocket and stays in memory on the PC for that task only. It is never written to disk, graph state, interrupts or the card, the log masks it, and the browser never gets it back.</li>
+<li><b>Screenshots.</b> The chat gets signed, expiring links, never images in graph state.</li>
+<li><b>Ownership.</b> A PC paired to a user runs only that user's tasks, and the server accepts results only from the PC it sent the task to.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>One agent, three platform layers</h2>
+<p style="margin:0 0 16px;max-width:70ch">The loop, tools and server are shared. <code>AgentRuntime</code> picks each layer at start-up, behind the same interfaces.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Interface</th><th>Windows</th><th>macOS</th><th>Linux (X11)</th></tr></thead>
+<tbody>
+<tr><td>IComputer: screen, mouse, keyboard</td><td data-l="Windows">GDI capture, SendInput</td><td data-l="macOS">screencapture, Core Graphics events</td><td data-l="Linux">XGetImage, XTest</td></tr>
+<tr><td>IFocusReader: keyboard focus</td><td data-l="Windows">UI Automation</td><td data-l="macOS">Accessibility API</td><td data-l="Linux">AT-SPI</td></tr>
+<tr><td>IUiAutomation: control list</td><td data-l="Windows">UI Automation</td><td data-l="macOS">Not yet: screenshots</td><td data-l="Linux">Not yet: screenshots</td></tr>
+<tr><td>IInstalledApplications</td><td data-l="Windows">Start menu, Store apps</td><td data-l="macOS">.app bundles</td><td data-l="Linux">.desktop files, Flatpak, Snap</td></tr>
+<tr><td>IApplicationWindows</td><td data-l="Windows">SetForegroundWindow</td><td data-l="macOS">Accessibility API, open</td><td data-l="Linux">EWMH client list</td></tr>
+<tr><td>IWindowGuard: stay in the app</td><td data-l="Windows">Window and its processes</td><td data-l="macOS">Window and its bundle</td><td data-l="Linux">Window via XRes</td></tr>
+<tr><td>IScreenOverlay: frame</td><td data-l="Windows">Layered window</td><td data-l="macOS">Not yet</td><td data-l="Linux">Not yet</td></tr>
+<tr><td>Token storage</td><td data-l="Windows">DPAPI</td><td data-l="macOS">Keychain</td><td data-l="Linux">libsecret</td></tr>
+</tbody>
+</table>
+</div>
+</div></section>
+
+<footer class="band foot"><div class="wrap">Drawn from the code on main at <code>df4add0</code> and <code>docs/ARCHITECTURE.md</code>, December 2026. The Windows and macOS focus readers have been compiled but not yet run on real machines.</div></footer>
+
+</body>
+</html>
