@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FlowDesk architecture</title>
-<meta name="claude:search" content="An architecture diagram of FlowDesk, a desktop computer-use agent driven from a LangGraph chat server. A large boxes-and-arrows drawing shows the browser, the server, the user's computer and the model providers, followed by the path of one task, a per-platform table and where credentials go. Also called a system diagram or component map.">
+<meta name="claude:search" content="An architecture diagram of FlowDesk, a desktop computer-use agent driven from a LangGraph chat server, or from a Langflow agent over A2A. A large boxes-and-arrows drawing shows the browser, the server, the user's computer and the model providers, followed by the path of one task, a per-platform table and where credentials go. Also called a system diagram or component map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -84,14 +84,14 @@ td:first-child{font-weight:600}
 
 <header class="band top"><div class="wrap">
 <h1>FlowDesk architecture</h1>
-<p class="lead">A chat agent on a LangGraph server hands desktop work to FlowDesk on the user's own Windows, Mac or Linux computer. The computer opens the connection itself, and FlowDesk drives any installed app with its own vision model.</p>
+<p class="lead">A chat agent on a LangGraph server, or an agent in Langflow over A2A, hands desktop work to FlowDesk on the user's own Windows, Mac or Linux computer. The computer opens the connection itself, and FlowDesk drives any installed app with its own vision model.</p>
 </div></header>
 
 <section class="band" style="padding-top:0"><div class="wrap">
 <p class="hint">Scroll sideways to see the whole diagram.</p>
 <figure>
 <div class="scroll">
-<svg class="dia" viewBox="0 0 1200 712" role="img" aria-label="FlowDesk architecture: a browser talks to the LangGraph server, whose run_on_desktop tool sends tasks through a broker and a WebSocket that the user's computer opened from inside its firewall. On the computer, ComputerUseAgent loops through plan, act, observe and check, calling tools that run through the Windows, macOS or Linux layer into any installed app. The server agent and FlowDesk each call their own model.">
+<svg class="dia" viewBox="0 0 1200 792" role="img" aria-label="FlowDesk architecture: a browser talks to the LangGraph server, and a Langflow agent reaches the same broker over A2A at /flowdesk/a2a with a per-computer key; whose run_on_desktop tool sends tasks through a broker and a WebSocket that the user's computer opened from inside its firewall. On the computer, ComputerUseAgent loops through plan, act, observe and check, calling tools that run through the Windows, macOS or Linux layer into any installed app. The server agent and FlowDesk each call their own model.">
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
 <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path class="mkr" d="M0 0L10 5L0 10z"/></marker>
@@ -108,21 +108,22 @@ td:first-child{font-weight:600}
 <text class="s" x="776" y="54">sees screenshots, calls tools; four kinds of provider</text>
 
 <!-- zones -->
-<rect class="zb" x="16" y="88" width="180" height="608" rx="16"/>
-<rect class="zs" x="220" y="88" width="456" height="608" rx="16"/>
-<rect class="zp" x="740" y="88" width="444" height="608" rx="16"/>
-<g class="gb"><text class="zt" x="32" y="116">Browser</text><text class="s" x="32" y="134">people</text></g>
+<rect class="zb" x="16" y="88" width="180" height="688" rx="16"/>
+<rect class="zs" x="220" y="88" width="456" height="688" rx="16"/>
+<rect class="zp" x="740" y="88" width="444" height="688" rx="16"/>
+<g class="gb"><text class="zt" x="32" y="116">Callers</text><text class="s" x="32" y="134">people, other agents</text></g>
 <g class="gs"><text class="zt" x="240" y="116">LangGraph server</text><text class="s" x="240" y="134">Python</text></g>
 <g class="gp"><text class="zt" x="760" y="116">The user's computer</text><text class="s" x="760" y="134">FlowDesk, .NET</text></g>
 
 <!-- firewall -->
-<line class="fw" x1="708" y1="80" x2="708" y2="704"/>
-<text class="lab" x="700" y="460" text-anchor="middle" transform="rotate(-90 700 460)">NAT and firewall: nothing listens on the PC</text>
+<line class="fw" x1="708" y1="80" x2="708" y2="784"/>
+<text class="lab" x="700" y="500" text-anchor="middle" transform="rotate(-90 700 500)">NAT and firewall: nothing listens on the PC</text>
 
 <!-- browser boxes -->
 <g class="box">
 <rect class="b" x="32" y="152" width="148" height="64" rx="10"/><text class="t" x="46" y="176">Agent Chat UI</text><text class="s" x="46" y="196">chat and live card</text>
 <rect class="b" x="32" y="392" width="148" height="64" rx="10"/><text class="t" x="46" y="416">Admin page</text><text class="s" x="46" y="436">/flowdesk/</text>
+<rect class="b" x="32" y="680" width="148" height="80" rx="10"/><text class="t" x="46" y="704">Langflow</text><text class="s" x="46" y="724">deep agent with the</text><text class="s" x="46" y="742">A2A Agent tool</text>
 
 <!-- server boxes -->
 <rect class="b" x="240" y="152" width="192" height="64" rx="10"/><text class="t" x="254" y="176">Your agent</text><text class="s" x="254" y="196">for example a deep agent</text>
@@ -132,11 +133,12 @@ td:first-child{font-weight:600}
 <rect class="chip" x="254" y="320" width="164" height="28" rx="14"/><text class="s" x="336" y="339" text-anchor="middle" style="fill:var(--ink);--zone:transparent;stroke-width:0">list_desktop_computers</text>
 <rect class="b" x="472" y="248" width="184" height="112" rx="10"/><text class="t" x="486" y="272">Broker</text><text class="s" x="486" y="292">routes tasks, progress,</text><text class="s" x="486" y="310">questions and results</text><text class="s" x="486" y="336">in memory, or Redis</text>
 <rect class="b" x="240" y="392" width="192" height="64" rx="10"/><text class="t" x="254" y="416">Settings</text><text class="s" x="254" y="436">FlowDesk's model, app names</text>
-<rect class="b" x="472" y="392" width="184" height="64" rx="10"/><text class="t" x="486" y="416">Paired computers</text><text class="s" x="486" y="436">token hashes only</text>
+<rect class="b" x="472" y="392" width="184" height="64" rx="10"/><text class="t" x="486" y="416">Paired computers</text><text class="s" x="486" y="436">token and A2A key hashes</text>
 <rect class="b" x="240" y="488" width="192" height="64" rx="10"/><text class="t" x="254" y="512">Live card</text><text class="s" x="254" y="532">flowdesk_desktop_run</text>
 <rect class="b" x="472" y="488" width="184" height="64" rx="10"/><text class="t" x="486" y="512">Screenshot links</text><text class="s" x="486" y="532">signed, expiring</text>
 <rect class="b" x="240" y="584" width="192" height="64" rx="10"/><text class="t" x="254" y="608">Questions</text><text class="s" x="254" y="628">ask_user as an interrupt</text>
-<rect class="b" x="472" y="584" width="184" height="64" rx="10"/><text class="t" x="486" y="608">Watchdog</text><text class="s" x="486" y="628">cancels orphaned tasks</text>
+<rect class="b" x="240" y="680" width="192" height="80" rx="10"/><text class="t" x="254" y="704">/flowdesk/a2a</text><text class="s" x="254" y="724">checks the computer's key</text><text class="s" x="254" y="742">questions: input-required</text>
+<rect class="b" x="472" y="584" width="184" height="64" rx="10"/><text class="t" x="486" y="608">Watchdog</text><text class="s" x="486" y="628">cancels orphaned chat tasks</text>
 
 <!-- computer boxes -->
 <rect class="b" x="760" y="152" width="192" height="64" rx="10"/><text class="t" x="774" y="176">SocketAgentHost</text><text class="s" x="774" y="196">dials out, reconnects</text>
@@ -173,6 +175,12 @@ td:first-child{font-weight:600}
 <line class="ln" x1="564" y1="246" x2="564" y2="218" marker-start="url(#a)" marker-end="url(#a)"/>
 <line class="ln" x1="410" y1="150" x2="410" y2="66" marker-start="url(#a)" marker-end="url(#a)"/>
 <text class="lab" x="418" y="82">its own key</text>
+<line class="ln" x1="182" y1="712" x2="238" y2="712" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="lab" x="210" y="704" text-anchor="middle">A2A</text>
+<text class="lab" x="210" y="730" text-anchor="middle">x-api-key</text>
+<polyline class="ln" points="434,712 452,712 452,344 470,344" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="lab gs" x="464" y="708">starts tasks, forwards answers</text>
+<text class="lab gs" x="464" y="726">through the same broker</text>
 
 <line class="link" x1="660" y1="184" x2="756" y2="184" marker-start="url(#ar)" marker-end="url(#ar)"/>
 <text class="lr" x="708" y="172" text-anchor="middle" style="stroke:var(--bg)">wss://</text>
@@ -187,7 +195,7 @@ td:first-child{font-weight:600}
 <path class="ln" d="M822 490V510M962 490V510M1102 490V510M822 594V614M962 594V614M1102 594V614"/>
 </svg>
 </div>
-<figcaption>Tasks go down the red WebSocket and progress, screenshots and questions come back up it. The PC opened that connection, so no port is opened on it. Only the parts in the green zone differ between Windows, macOS and Linux: everything above the three platform boxes is the same code on every system.</figcaption>
+<figcaption>Tasks go down the red WebSocket and progress, screenshots and questions come back up it. The PC opened that connection, so no port is opened on it. A Langflow agent, or any A2A client, comes in through <code>/flowdesk/a2a</code> with the computer's own A2A key and uses the same broker and WebSocket, so FlowDesk cannot tell the two apart. Only the parts in the green zone differ between Windows, macOS and Linux: everything above the three platform boxes is the same code on every system.</figcaption>
 </figure>
 </div></section>
 
@@ -204,6 +212,13 @@ td:first-child{font-weight:600}
 <li class="pc">On <code>task_complete</code> a separate model call with no tools checks the screen. If it is not convinced, the agent goes back to work.</li>
 <li><code>task.result</code> comes back and the agent answers in the chat. If the chat moved on, the watchdog cancels the task.</li>
 </ol>
+<h2 style="margin-top:28px">From Langflow instead</h2>
+<ol class="route">
+<li>The Langflow agent calls its A2A Agent tool. It sends one message to <code>/flowdesk/a2a</code> with the computer's A2A key in <code>x-api-key</code>.</li>
+<li class="wire">The server starts the task exactly as for the chat: same broker, same <code>task.start</code>, same WebSocket. Chat and A2A share one task per computer.</li>
+<li class="wire">When FlowDesk asks, the A2A task turns <code>input-required</code> and the question, with a link to the screen, goes back to Langflow to show the person.</li>
+<li>The person's next message is the answer: <code>yes</code> approves, other text is a note or answer, <code>stop</code> ends the task. Streaming clients get every step.</li>
+</ol>
 </div>
 <div>
 <h2>Default limits for each task</h2>
@@ -217,6 +232,7 @@ td:first-child{font-weight:600}
 <ul class="sec">
 <li><b>Pairing.</b> The admin page shows a pairing key once. The server keeps only a SHA-256 hash of the token; the PC keeps the token in DPAPI, the Keychain or libsecret.</li>
 <li><b>FlowDesk's model key.</b> It comes from the admin page or the environment and is held in memory on the server. It travels with each task over the WebSocket and stays in memory on the PC for that task only. It is never written to disk, graph state, interrupts or the card, the log masks it, and the browser never gets it back.</li>
+<li><b>A2A keys.</b> One per computer, made on the admin page and shown once; the server keeps only a hash. A key reaches only its own computer, and FlowDesk's model key never goes into A2A messages.</li>
 <li><b>Screenshots.</b> The chat gets signed, expiring links, never images in graph state.</li>
 <li><b>Ownership.</b> A PC paired to a user runs only that user's tasks, and the server accepts results only from the PC it sent the task to.</li>
 </ul>
@@ -243,7 +259,7 @@ td:first-child{font-weight:600}
 </div>
 </div></section>
 
-<footer class="band foot"><div class="wrap">Drawn from the code on main at <code>df4add0</code> and <code>docs/ARCHITECTURE.md</code>, December 2026. The Windows and macOS focus readers have been compiled but not yet run on real machines.</div></footer>
+<footer class="band foot"><div class="wrap">Drawn from the code on main at <code>687d5a6</code> and <code>docs/ARCHITECTURE.md</code>, December 2026. The Windows and macOS focus readers have been compiled but not yet run on real machines.</div></footer>
 
 </body>
 </html>
